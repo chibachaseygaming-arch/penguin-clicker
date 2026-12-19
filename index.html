@@ -61,6 +61,22 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
 #list{height:340px}.row{gap:7px;padding:8px;font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
+nav{display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{padding:9px 0}
+#buddy{position:absolute;bottom:22%;left:12%;font-size:clamp(36px,5vw,62px);filter:drop-shadow(0 5px 1px #225c8330);pointer-events:none;animation:bob 2s infinite alternate}
+#list{overflow-anchor:none}
+#list .row i{background:var(--tile,#e6f7ff)}
+#list .row strong{color:var(--ink,inherit)}
+#arcade{width:min(94%,400px);border:0;border-radius:24px;text-align:center;color:inherit;padding:24px}
+#arcade::backdrop{background:#09254799}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+#board button{background:#dff5ff;font-size:30px}
+#board button:disabled{background:#c3f5d8}
+#track{height:32px;background:linear-gradient(90deg,#dfecfa 38%,#41d9a3 38% 62%,#dfecfa 62%);border-radius:18px;grid-column:1/-1}
+#needle{width:6px;height:100%;background:#132d52;border-radius:6px}
+#board #reel{grid-column:1/-1;font-size:19px;background:#ffda61}
+#instruction{margin-top:12px}
+@media(max-width:800px){nav button{font-size:13px}#buddy{left:15%}}
 </style></head>
 <body>
 <header><h1>🐧 Penguin <span>Clicker</span></h1><div>
@@ -82,16 +98,18 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
 <button id="penguin" aria-label="Catch fish">
 <svg viewBox="0 0 300 300" aria-hidden="true">
 <g fill="#ffae31" stroke="#da781b" stroke-width="4"><ellipse cx="102" cy="274" rx="42" ry="16"/><ellipse cx="198" cy="274" rx="42" ry="16"/></g>
-<g fill="#142e50"><path d="M80 132Q24 148 10 220Q15 255 83 192M220 132Q276 148 290 220Q285 255 217 192"/>
+<g id="coat" fill="#142e50"><path d="M80 132Q24 148 10 220Q15 255 83 192M220 132Q276 148 290 220Q285 255 217 192"/>
 <path d="M150 24C62 24 55 99 40 184C22 312 278 312 260 184C245 99 238 24 150 24"/></g>
-<path fill="#fffdf6" d="M150 100C101 42 44 115 80 166C-6 306 306 306 220 166C256 115 199 42 150 100"/>
+<path id="belly" fill="#fffdf6" d="M150 100C101 42 44 115 80 166C-6 306 306 306 220 166C256 115 199 42 150 100"/>
 <g fill="#10243e"><circle cx="107" cy="128" r="14"/><circle cx="193" cy="128" r="14"/></g>
 <g fill="white"><circle cx="103" cy="123" r="5"/><circle cx="189" cy="123" r="5"/></g>
 <g fill="#ffaaa4"><ellipse cx="87" cy="151" rx="15" ry="8"/><ellipse cx="213" cy="151" rx="15" ry="8"/></g>
 <path fill="#ffab24" d="M125 148Q150 123 175 148Q150 184 125 148"/>
 <path fill="#ec771b" d="M125 148Q150 184 175 148Q150 155 125 148"/>
 <path id="scarf" stroke="#10243e" stroke-width="4" d="M194 189L225 242 197 251 175 194Q39 202 60 163Q150 191 240 163Q251 185 194 189"/>
+<text id="hat" x="150" y="68" text-anchor="middle" font-size="66"></text>
 </svg></button>
+<span id="buddy"></span>
 <button id="gold" hidden aria-label="Catch golden fish">🐠</button>
 <div id="combo"><span id="hint"></span><progress id="meter" max="30"></progress></div>
 </section>
@@ -99,6 +117,7 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
 <nav></nav><div id="list"></div><div id="note" role="status"></div></aside>
 </main>
 <footer><span id="stats"></span><div><a href="./penguin-clicker-app.zip" download>↓ App</a> <a href="./index.html" download="penguin-clicker.html">↓ HTML</a> <button id="reset">Start over</button></div></footer>
+<dialog id="arcade"><h2 id="gameName"></h2><p id="instruction"></p><div id="board"></div><button onclick="this.parentElement.close()">Back to colony</button></dialog>
   <script>
     (() => {
       const saveKey = "penguin-clicker-save";
@@ -146,7 +165,15 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
         ['🌀 Whirlpool','🤖 Robo fleet',4e7,56e4],
         ['💎 Crystal lure','🛰️ Fish radar',3e8,33e5],
         ['☄️ Meteor cast','🚀 Lunar colony',2e9,2e7],
-        ['🌌 Galaxy net','🪐 Ocean planet',15e9,12e7]
+        ['🌌 Galaxy net','🪐 Ocean planet',15e9,12e7],
+        ['🧬 Quantum line','🛸 Star skiff',1e11,7e8],
+        ['🌠 Comet hook','🌙 Moon hatchery',8e11,45e8],
+        ['🔮 Prism pole','🏰 Prism citadel',6e12,3e10],
+        ['🌋 Magma net','🐲 Dragon fleet',5e13,2e11],
+        ['❄️ Frost nova','🌀 Portal crew',4e14,14e11],
+        ['☀️ Solar spear','🌞 Sun forge',3e15,9e12],
+        ['⌛ Time snare','🕰️ Time colony',2e16,6e13],
+        ['♾️ Infinity rod','🌐 Multiverse',15e16,4e14]
       ];
       const zones = [
         [0,'Frost Bay','#77d6ff','#ff5347'],[500,'Mint Lagoon','#70e5ce','#0bb397'],
@@ -163,10 +190,33 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
         ['🌊 Tidal power',2e6,'Triple crew income'],
         ['🔥 Hot streak',1e7,'Frenzy gives 6× instead of 3×']
       ];
+      const eggs=[
+        ['🥚 Shore egg',50],['🪺 Reef egg',2500],['💠 Glacier egg',150000],['🌌 Cosmic egg',1e7]
+      ];
+      const pets=['🐥 Pip','🦀 Snap','🐢 Sprout','🦊 Ember','🐡 Puff','🐙 Inky','🐬 Ripple','🦈 Reef',
+        '🐇 Flurry','🦉 Nimbus','🐻‍❄️ Tundra','🦄 Crystal','🦋 Nova','🦚 Orbit','🐉 Draco','🐦‍🔥 Phoenix'];
+      const rarity=['Common','Rare','Epic','Legendary'];
+      const inks=['#305470','#0667bf','#8830b2','#a64d00'];
+      const odds=[60,27,10,3];
+      const skins=[
+        ['🐧 Classic','Original','#142e50','#fffdf6','',()=>true],
+        ['🌸 Sakura','Rare · 75 clicks','#ba467f','#ffe4f3','🌸',()=>state.clicks>=75],
+        ['🍃 Bamboo','Rare · Hatch 3 eggs','#08756b','#deffda','🌱',()=>hatches()>=3],
+        ['🏴‍☠️ Captain','Rare · 2 golden fish','#473742','#fff2cb','🏴‍☠️',()=>state.gold>=2],
+        ['🧙 Moon mage','Epic · Win 3 mini-games','#552791','#eee4ff','🌙',()=>state.wins>=3],
+        ['💎 Sapphire','Epic · 80 streak','#115ac5','#cdfcff','💎',()=>state.bestStreak>=80],
+        ['👑 Emperor','Legendary · Own 8 pet species','#ca7612','#fff5c1','👑',()=>state.pets.filter(Boolean).length>=8],
+        ['🔥 Inferno','Legendary · 5 stars','#922334','#ffdf94','🔥',()=>state.stars>=5],
+        ['🪐 Eclipse','Mythic · 1B fish in one run','#201445','#efccff','🪐',()=>state.totalFish>=1e9]
+      ];
+      const research=['🛠️ Tap training','⚙️ Crew drills','🐾 Pet treats','🕹️ Arcade jackpot','✨ Gold rush','💤 Longer shifts'];
+      const hatches=()=>state.pets.reduce((a,b)=>a+b,0);
+      const petBonus=i=>i<0?0:([15,30,55,100][i%4]+Math.floor(i/4)*45+5*(state.pets[i]-1));
       function fresh(){
         return {fish:0,totalFish:0,clicks:0,bestStreak:0,sound:false,stars:0,
-          levels:Array(24).fill(0),owned:Array(8).fill(false),claims:[0,0,0],
-          color:0,gold:0,saved:Date.now()};
+          levels:Array(tiers.length*2).fill(0),owned:Array(8).fill(false),claims:[0,0,0],
+          pets:Array(pets.length).fill(0),buddy:0,skin:0,unlocked:skins.map((_,i)=>i===0),
+          lab:research.map(()=>0),wins:0,color:0,gold:0,saved:Date.now()};
       }
       let state=fresh(), audioContext;
       try {
@@ -192,7 +242,8 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
         let base=1-mode;
         tiers.forEach((tier,i)=>base+=tier[3]*state.levels[i*2+mode]);
         const boost=mode?(has(2)?2:1)*(has(6)?3:1):(has(1)?2:1);
-        return Math.round(base*boost*(1+state.stars*.25));
+        const pet=petBonus(state.buddy-1)*(1+state.lab[2]*.1);
+        return Math.round(base*boost*(1+state.stars*.25)*(1+pet/100)*(1+state.lab[mode]*.15));
       }
       function earn(n){state.fish+=n;state.totalFish+=n}
       function notify(text){message=text;until=Date.now()+4500}
@@ -200,17 +251,19 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
         const now=Date.now();
         const seconds=Math.floor((now-state.saved)/1000);
         if(seconds<1)return;
-        const income=Math.min(28800,seconds)*power(1);
+        const income=Math.min(28800+state.lab[5]*3600,seconds)*power(1);
         earn(income);
         state.saved=now-(now-state.saved)%1000;
         if(seconds>=60&&income)notify('Welcome back! Crew caught '+fmt(income)+' fish.');
       }
+      function unlockSkins(){skins.forEach((skin,i)=>{if(skin[5]())state.unlocked[i]=true})}
       function save(){
+        unlockSkins();
         try{localStorage.setItem(saveKey,JSON.stringify(state))}
         catch{storageError=true}
       }
-      const tabs=['Click','Crew','Gear','Quests','Camp'];
-      const titles=['Click upgrades','Fishing crew','Special gear','Missions','Base camp'];
+      const tabs=['Click','Crew','Gear','Quests','Camp','Eggs','Pets','Skins','Arcade','Lab'];
+      const titles=['Click upgrades','Fishing crew','Special gear','Missions','Base camp','Hatchery','Pet team','Wardrobe','Mini-games','Research lab'];
       function select(i){
         tab=i;
         $('title').textContent=titles[i];
@@ -226,7 +279,7 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
       });
       // Keep buttons mounted so updates preserve keyboard focus and scroll.
       let cursor;
-      function row(label,detail,badge,enabled,action){
+      function row(label,detail,badge,enabled,action,ink='inherit'){
         const list=$('list');
         let b=list.children[cursor++];
         if(!b){
@@ -240,8 +293,9 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
         b.querySelectorAll('i,strong,small,b').forEach((el,i)=>{
           if(el.textContent!==values[i])el.textContent=values[i];
         });
+        b.style.setProperty('--ink',ink);
         b.disabled=!enabled;
-        b.onclick=()=>{accrue();action();save();render()};
+        b.onclick=()=>{accrue();action();render();save()};
       }
       function shop(){
         cursor=0;
@@ -269,12 +323,12 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
             });
           });
           row('🔥 Trigger frenzy','Click 30 times less than 1s apart','Best '+fmt(state.bestStreak),false);
-          row('✨ Golden fish','Appears every 30s for 7s','×'+(has(4)?3:1),false);
+          row('✨ Golden fish','Appears every 30s for 7s','×'+(has(4)?3:1)*(1+state.lab[4]),false);
         }
         if(tab===4){
           const bonus=Math.floor(Math.sqrt(state.totalFish/1e6));
           row('⭐ Migrate',bonus?'Reset run for +25% base income per star':'Earn 1M fish this run to migrate','+'+fmt(bonus)+' ★',bonus>0,()=>{
-            if(!confirm('Trade all fish, upgrades, quests and scarf unlocks for '+bonus+' permanent stars?'))return;
+            if(!confirm('Trade all fish, upgrades, lab research, quests and scarves for '+bonus+' permanent stars? You keep pets, skins and arcade wins.'))return;
             restart(state.stars+bonus);
             notify('New colony founded! '+state.stars+' stars');
           });
@@ -284,8 +338,110 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
               !open?fmt(limit)+' 🐟':state.color===i?'Active':'Equip',open&&state.color!==i,()=>state.color=i);
           });
         }
+        if(tab===5){
+          eggs.forEach(([name,cost],i)=>{
+            row(name,pets.slice(i*4,i*4+4).map((p,j)=>p.split(' ')[0]+odds[j]+'%').join(' '),fmt(cost)+' 🐟',state.fish>=cost,()=>{
+              state.fish-=cost;
+              let roll=Math.random()*100,j=0;
+              while(j<3 && roll>=odds[j])roll-=odds[j++];
+              const id=i*4+j;
+              state.pets[id]++;
+              if(!state.buddy)state.buddy=id+1;
+              notify(rarity[j]+'! '+pets[id]+' · Lv '+state.pets[id]+(state.buddy===id+1?' · Equipped':' · See Pets'));
+              playSound();
+            });
+          });
+          row('🐣 '+hatches()+' eggs hatched','Duplicates add 5 percentage points to that pet’s bonus. Pets stay after migration.','',false);
+        }
+        if(tab===6)pets.forEach((name,i)=>{
+          const level=state.pets[i];
+          row(name,rarity[i%4]+' · '+(level?'Lv '+level+' · +'+(petBonus(i)*(1+state.lab[2]*.1)).toFixed(1)+'% income':eggs[i>>2][0]),
+            !level?odds[i%4]+'%':state.buddy===i+1?'Active':'Equip',level&&state.buddy!==i+1,()=>state.buddy=i+1,inks[i%4]);
+        });
+        if(tab===7)skins.forEach(([name,desc],i)=>{
+          row(name,desc,!state.unlocked[i]?'Locked':state.skin===i?'Active':'Wear',state.unlocked[i]&&state.skin!==i,()=>state.skin=i,inks[[0,1,1,1,2,2,3,3,2][i]]);
+        });
+        if(tab===8){
+          row('🎣 Ice fishing','Reel in when the marker hits green','Play',true,()=>arcade(false));
+          row('🧠 Snow pairs','Match three pairs in five turns','Play',true,()=>arcade(true));
+          row('🏆 '+state.wins+' wins','Win 3 games to unlock Moon mage. Rewards grow with your income.','',false);
+        }
+        if(tab===9)research.forEach((name,i)=>{
+          const lv=state.lab[i],cost=(i+1)*150*3**lv;
+          row(name,'Lv '+lv+'/10 · '+['+15% clicks','+15% crew','+10% pet effect','+50% game prizes','+100% golden fish','+1h offline cap'][i],
+            lv===10?'Max':fmt(cost)+' 🐟',lv<10&&state.fish>=cost,()=>{state.fish-=cost;state.lab[i]++});
+        });
+      }
+      function arcade(memory){
+        const modal=$('arcade'), board=$('board'), info=$('instruction');
+        board.replaceChildren();
+        $('gameName').textContent=memory?'Snow pairs':'Ice fishing';
+        modal.showModal();
+        let timer,frame;
+        modal.onclose=()=>{clearTimeout(timer);cancelAnimationFrame(frame)};
+        function finish(win){
+          cancelAnimationFrame(frame);
+          board.replaceChildren();
+          const prize=Math.round((power(0)*12+power(1)*10)*(memory?4:1)*(1+state.lab[3]*.5));
+          if(win){state.wins++;earn(prize);playSound();save();render()}
+          info.textContent=win?'You won '+fmt(prize)+' fish!':'So close! Try again from the Arcade.';
+        }
+        if(!memory){
+          info.textContent='Reel in three times in the green zone.';
+          board.innerHTML='<div id="track"><div id="needle"></div></div><button id="reel">Reel in</button>';
+          let hits=0,x=0,start=performance.now();
+          function move(now){
+            x=(1-Math.cos((now-start)*(.004+hits*.001)))/2;
+            $('needle').style.marginLeft='calc('+x*100+'% - 3px)';
+            frame=requestAnimationFrame(move);
+          }
+          move(start);
+          $('reel').onclick=()=>{
+            if(x<.38||x>.62)return finish(false);
+            if(++hits===3)return finish(true);
+            info.textContent=hits+' / 3 catches';
+            x=0;start=performance.now();
+          };
+          return;
+        }
+        const deck=['🦀','🐠','🐳','🦀','🐠','🐳'];
+        for(let i=5;i>0;i--){
+          const j=Math.floor(Math.random()*(i+1));
+          [deck[i],deck[j]]=[deck[j],deck[i]];
+        }
+        let first=null,turns=5,pairs=0,busy=false;
+        info.textContent='Find three pairs in five turns.';
+        deck.forEach(face=>{
+          const tile=document.createElement('button');
+          board.append(tile);
+          tile.textContent='❄️';
+          tile.onclick=()=>{
+            if(busy||tile===first)return;
+            tile.textContent=face;
+            if(!first){first=tile;return}
+            busy=true;
+            turns--;
+            if(first.textContent===face){
+              pairs++;
+              tile.disabled=first.disabled=true;
+            }
+            timer=setTimeout(()=>{
+              if(pairs===3||!turns)return finish(pairs===3);
+              if(!tile.disabled)tile.textContent=first.textContent='❄️';
+              first=null;busy=false;
+              info.textContent=pairs+' pairs · '+turns+' turns left';
+            },650);
+          };
+        });
       }
       function render(){
+        unlockSkins();
+        const [, ,coat,belly,hat]=skins[state.skin]||skins[0];
+        $('coat').setAttribute('fill',coat);
+        $('belly').setAttribute('fill',belly);
+        $('hat').textContent=hat;
+        $('buddy').textContent=state.buddy?pets[state.buddy-1].split(' ')[0]:'';
+
         const now=Date.now(), hot=now<frenzy;
         if(now-last>=1000)streak=0;
         const mult=hot?(has(7)?6:3):1;
@@ -359,11 +515,11 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
         setTimeout(()=>elements.penguin.classList.remove('pressed'),120);
         popFish(event,amount);
         playSound();
-        save();render();
+        render();save();
       };
       $('gold').onclick=()=>{
         if(Date.now()<nextGold||Date.now()>=nextGold+7000)return;
-        const reward=(power(0)*20+power(1)*30)*(has(4)?3:1);
+        const reward=(power(0)*20+power(1)*30)*(has(4)?3:1)*(1+state.lab[4]);
         state.gold++;earn(reward);
         nextGold=Date.now()+30000;
         notify('Golden catch! +'+fmt(reward)+' fish');
@@ -374,7 +530,8 @@ header{padding:12px 0}header button{padding:7px;font-size:13px}
         playSound();save();render();
       };
       function restart(stars){
-        state={...fresh(),sound:state.sound,stars};
+        const {pets,buddy,skin,unlocked,wins,sound}=state;
+        state={...fresh(),sound,stars,...(stars?{pets,buddy,skin,unlocked,wins}:{})};
         streak=last=frenzy=until=0;
         nextGold=Date.now()+30000;
         select(0);save();
