@@ -1,4 +1,4 @@
-const CACHE_NAME = "penguin-clicker-v3";
+const CACHE_NAME = "penguin-clicker-v4";
 const APP_FILES = [
   "./",
   "./index.html",

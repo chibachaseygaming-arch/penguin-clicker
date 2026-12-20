@@ -77,9 +77,28 @@ nav button{padding:9px 0}
 #board #reel{grid-column:1/-1;font-size:19px;background:#ffda61}
 #instruction{margin-top:12px}
 @media(max-width:800px){nav button{font-size:13px}#buddy{left:15%}}
+#access{width:min(92%,390px);margin:12vh auto;background:white;border-radius:26px;text-align:center;padding:30px;box-shadow:0 8px #d0e7f5}
+#access p{margin:16px 0;line-height:1.5}
+#access input{display:block;margin:14px auto;width:100%;text-align:center;letter-spacing:.45em;font-size:28px;border:2px solid #74bde9;border-radius:14px;padding:12px}
+#access button,#edition{background:#ffda61}
+#access a{display:block}
+#error{color:#a02035}
+#edition{display:inline-block;font-size:14px}
+@media(max-width:640px){header{flex-wrap:wrap;justify-content:center}}
 </style></head>
 <body>
+<form id="access" hidden>
+  <h1>🐧 Full Release</h1>
+  <p>All pets, skins, skies and gear unlocked. Your regular save stays separate.</p>
+  <label for="pin">Enter your four-digit PIN</label>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required>
+  <div id="error" role="alert"></div>
+  <button>Unlock game</button>
+  <a href="?edition=classic">Play regular edition</a>
+</form>
+<div id="game" hidden>
 <header><h1>🐧 Penguin <span>Clicker</span></h1><div>
+<a id="edition" href="?edition=full">🔒 Full Release</a>
 <button id="install-app">＋ Install</button> <button id="sound-toggle">🔇</button></div></header>
 <main>
 <section id="play-area">
@@ -118,9 +137,36 @@ nav button{padding:9px 0}
 </main>
 <footer><span id="stats"></span><div><a href="./penguin-clicker-app.zip" download>↓ App</a> <a href="./index.html" download="penguin-clicker.html">↓ HTML</a> <button id="reset">Start over</button></div></footer>
 <dialog id="arcade"><h2 id="gameName"></h2><p id="instruction"></p><div id="board"></div><button onclick="this.parentElement.close()">Back to colony</button></dialog>
+</div>
   <script>
-    (() => {
-      const saveKey = "penguin-clicker-save";
+    const full=new URLSearchParams(location.search).get('edition')==='full';
+    const gate=document.getElementById('access');
+    if(full){
+      document.title='Penguin Clicker • Full Release';
+      gate.hidden=false;
+      const pin=document.getElementById('pin');
+      pin.focus();
+      gate.onsubmit=event=>{
+        event.preventDefault();
+        const match=pin.value==='3455';
+        pin.value='';
+        if(!match){
+          document.getElementById('error').textContent='Incorrect PIN. Try again.';
+          pin.focus();
+          return;
+        }
+        gate.hidden=true;
+        gate.onsubmit=null;
+        const link=document.getElementById('edition');
+        link.href='?edition=classic';
+        link.textContent='Exit Full Release';
+        startGame();
+      };
+      window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+    }else startGame();
+    function startGame(){
+      document.getElementById('game').hidden=false;
+      const saveKey = full?'penguin-clicker-full-save':"penguin-clicker-save";
       const installButton = document.querySelector("#install-app");
       let installPrompt = null;
       const isInstalled = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -214,8 +260,8 @@ nav button{padding:9px 0}
       const petBonus=i=>i<0?0:([15,30,55,100][i%4]+Math.floor(i/4)*45+5*(state.pets[i]-1));
       function fresh(){
         return {fish:0,totalFish:0,clicks:0,bestStreak:0,sound:false,stars:0,
-          levels:Array(tiers.length*2).fill(0),owned:Array(8).fill(false),claims:[0,0,0],
-          pets:Array(pets.length).fill(0),buddy:0,skin:0,unlocked:skins.map((_,i)=>i===0),
+          levels:Array(tiers.length*2).fill(0),owned:gear.map(()=>full),claims:[0,0,0],
+          pets:pets.map(()=>full?1:0),buddy:full?pets.length:0,skin:full?skins.length-1:0,unlocked:skins.map((_,i)=>full||i===0),
           lab:research.map(()=>0),wins:0,color:0,gold:0,saved:Date.now()};
       }
       let state=fresh(), audioContext;
@@ -333,7 +379,7 @@ nav button{padding:9px 0}
             notify('New colony founded! '+state.stars+' stars');
           });
           zones.forEach(([limit,name],i)=>{
-            const open=state.totalFish>=limit;
+            const open=full||state.totalFish>=limit;
             row('🧣 '+name,['Red','Mint','Orange','Purple','Gold','Pink'][i]+' scarf & sky',
               !open?fmt(limit)+' 🐟':state.color===i?'Active':'Equip',open&&state.color!==i,()=>state.color=i);
           });
@@ -460,7 +506,7 @@ nav button{padding:9px 0}
         elements.sound.setAttribute('aria-label',elements.sound.title);
         if(now>=nextGold+7000)nextGold=now+30000;
         $('gold').hidden=now<nextGold;
-        const next=zones.find(z=>z[0]>state.totalFish);
+        const next=!full&&zones.find(z=>z[0]>state.totalFish);
         const note=storageError?'Storage unavailable. Progress will not save.':now<until?message:
           next?fmt(next[0]-state.totalFish)+' more fish to unlock '+next[1]+' in Camp':'All skies unlocked! Visit Camp to migrate.';
         if($('note').textContent!==note)$('note').textContent=note;
@@ -542,7 +588,7 @@ nav button{padding:9px 0}
       accrue();select(0);save();
       window.addEventListener('pagehide',()=>{accrue();save()});
       setInterval(()=>{accrue();render();if(power(1))save()},1000);
-    })();
+    }
   </script>
 </body>
 </html>
