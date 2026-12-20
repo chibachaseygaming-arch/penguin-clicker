@@ -85,6 +85,15 @@ nav button{padding:9px 0}
 #error{color:#a02035}
 #edition{display:inline-block;font-size:14px}
 @media(max-width:640px){header{flex-wrap:wrap;justify-content:center}}
+#raid{background:#513192;color:white;padding:8px 13px;font-size:14px}
+#arcade.abyss{color:white;background:linear-gradient(#102148,#323276 65%,#116982)}
+.abyss #board{display:block}
+.abyss svg{width:100%;max-height:25vh;animation:bob 2s infinite alternate}
+.abyss progress{width:100%;height:19px;accent-color:#ff6389;margin-bottom:14px}
+.abyss #targets:not([hidden]){display:flex;gap:9px;margin-top:14px}
+.abyss #targets button{flex:1;background:#172652;color:#bad7f9;border:2px solid #7290cb}
+.abyss #targets .weak{background:#ffda61;color:#402c78;border-color:white}
+.abyss button{color:#102148}
 </style></head>
 <body>
 <form id="access" hidden>
@@ -132,7 +141,7 @@ nav button{padding:9px 0}
 <button id="gold" hidden aria-label="Catch golden fish">🐠</button>
 <div id="combo"><span id="hint"></span><progress id="meter" max="30"></progress></div>
 </section>
-<aside><div class="line"><h2 id="title"></h2><span id="count"></span></div>
+<aside><div class="line"><h2 id="title"></h2><button id="raid">🐙 Boss</button><span id="count"></span></div>
 <nav></nav><div id="list"></div><div id="note" role="status"></div></aside>
 </main>
 <footer><span id="stats"></span><div><a href="./penguin-clicker-app.zip" download>↓ App</a> <a href="./index.html" download="penguin-clicker.html">↓ HTML</a> <button id="reset">Start over</button></div></footer>
@@ -253,7 +262,8 @@ nav button{padding:9px 0}
         ['💎 Sapphire','Epic · 80 streak','#115ac5','#cdfcff','💎',()=>state.bestStreak>=80],
         ['👑 Emperor','Legendary · Own 8 pet species','#ca7612','#fff5c1','👑',()=>state.pets.filter(Boolean).length>=8],
         ['🔥 Inferno','Legendary · 5 stars','#922334','#ffdf94','🔥',()=>state.stars>=5],
-        ['🪐 Eclipse','Mythic · 1B fish in one run','#201445','#efccff','🪐',()=>state.totalFish>=1e9]
+        ['🪐 Eclipse','Mythic · 1B fish in one run','#201445','#efccff','🪐',()=>state.totalFish>=1e9],
+        ['🔱 Tide king','Mythic · Defeat the Kraken 3 times','#035b74','#91ffdf','🔱',()=>state.raids>=3]
       ];
       const research=['🛠️ Tap training','⚙️ Crew drills','🐾 Pet treats','🕹️ Arcade jackpot','✨ Gold rush','💤 Longer shifts'];
       const hatches=()=>state.pets.reduce((a,b)=>a+b,0);
@@ -261,8 +271,8 @@ nav button{padding:9px 0}
       function fresh(){
         return {fish:0,totalFish:0,clicks:0,bestStreak:0,sound:false,stars:0,
           levels:Array(tiers.length*2).fill(0),owned:gear.map(()=>full),claims:[0,0,0],
-          pets:pets.map(()=>full?1:0),buddy:full?pets.length:0,skin:full?skins.length-1:0,unlocked:skins.map((_,i)=>full||i===0),
-          lab:research.map(()=>0),wins:0,color:0,gold:0,saved:Date.now()};
+          pets:pets.map(()=>full?1:0),buddy:full?pets.length:0,skin:full?8:0,unlocked:skins.map((_,i)=>full||i===0),
+          lab:research.map(()=>0),wins:0,raids:0,color:0,gold:0,saved:Date.now()};
       }
       let state=fresh(), audioContext;
       try {
@@ -289,7 +299,7 @@ nav button{padding:9px 0}
         tiers.forEach((tier,i)=>base+=tier[3]*state.levels[i*2+mode]);
         const boost=mode?(has(2)?2:1)*(has(6)?3:1):(has(1)?2:1);
         const pet=petBonus(state.buddy-1)*(1+state.lab[2]*.1);
-        return Math.round(base*boost*(1+state.stars*.25)*(1+pet/100)*(1+state.lab[mode]*.15));
+        return Math.round(base*boost*(1+state.stars*.25)*(1+pet/100)*(1+state.lab[mode]*.15)*(1+state.raids*.1));
       }
       function earn(n){state.fish+=n;state.totalFish+=n}
       function notify(text){message=text;until=Date.now()+4500}
@@ -405,7 +415,7 @@ nav button{padding:9px 0}
             !level?odds[i%4]+'%':state.buddy===i+1?'Active':'Equip',level&&state.buddy!==i+1,()=>state.buddy=i+1,inks[i%4]);
         });
         if(tab===7)skins.forEach(([name,desc],i)=>{
-          row(name,desc,!state.unlocked[i]?'Locked':state.skin===i?'Active':'Wear',state.unlocked[i]&&state.skin!==i,()=>state.skin=i,inks[[0,1,1,1,2,2,3,3,2][i]]);
+          row(name,desc,!state.unlocked[i]?'Locked':state.skin===i?'Active':'Wear',state.unlocked[i]&&state.skin!==i,()=>state.skin=i,inks[[0,1,1,1,2,2,3,3,2,2][i]]);
         });
         if(tab===8){
           row('🎣 Ice fishing','Reel in when the marker hits green','Play',true,()=>arcade(false));
@@ -418,7 +428,82 @@ nav button{padding:9px 0}
             lv===10?'Max':fmt(cost)+' 🐟',lv<10&&state.fish>=cost,()=>{state.fish-=cost;state.lab[i]++});
         });
       }
+      $('raid').onclick=()=>{
+        const modal=$('arcade'),board=$('board'),info=$('instruction');
+        modal.classList.add('abyss');
+        $('gameName').textContent='Kraken · Wave '+(state.raids+1);
+        info.textContent='Hit the gold stars in 15 seconds. Ice costs 1 second. Each win adds 10% base income, even after migration.';
+        board.innerHTML=`
+          <svg viewBox="0 0 320 164" aria-hidden="true">
+            <g fill="none" stroke="#b28aff" stroke-width="19" stroke-linecap="round">
+              <path d="M112 99Q45 145 32 57M112 109Q94 152 49 141M137 108Q132 152 110 150M150 113L151 149"/>
+              <path d="M208 99Q275 145 288 57M208 109Q226 152 271 141M183 108Q188 152 210 150M170 113L169 149"/>
+            </g>
+            <path fill="#8754d6" d="M84 93Q84 12 160 12T236 93C236 150 84 150 84 93"/>
+            <path fill="#ffce50" d="M98 65L146 82Q111 120 98 65M222 65L174 82Q209 120 222 65"/>
+            <path fill="#362657" d="M122 78L134 82L129 94ZM198 78L186 82L191 94ZM146 109Q160 90 174 109Q160 101 146 109"/>
+            <path fill="#6affdc" d="M160 23L171 39L160 55L149 39Z"/>
+          </svg>
+          <progress id="hp" aria-label="Kraken health"></progress>
+          <p id="clock"></p><div id="targets" hidden></div><button id="fight">Start battle</button>`;
+        const hp=$('hp'),clock=$('clock'),targets=$('targets');
+        hp.max=8+Math.min(16,state.raids*2); hp.value=hp.max;
+        clock.textContent=hp.max+' hits · Current bonus +'+state.raids*10+'%';
+        let end,weak=-1,timer,done=false;
+        function finish(win){
+          if(done)return;
+          done=true;
+          clearInterval(timer);
+          targets.replaceChildren();
+          clock.textContent=win?'Victory!':'Time’s up!';
+          if(!win){info.textContent='The Kraken escaped. Try this wave again.';return}
+          accrue();
+          const reward=40*power(0)+20*power(1);
+          earn(reward);
+          state.raids++;
+          save();render();playSound();
+          info.textContent='+'+fmt(reward)+' fish · +'+state.raids*10+'% total boss bonus';
+          if(state.raids===3&&!full)clock.textContent='Tide king unlocked in Skins!';
+        }
+        function tick(){
+          const left=end-performance.now();
+          if(left<=0)return finish(false);
+          clock.textContent=hp.value+' hits left · '+(left/1000).toFixed(1)+'s';
+        }
+        function rotate(){
+          weak=weak<0?Math.floor(Math.random()*3):(weak+1+Math.floor(Math.random()*2))%3;
+          [...targets.children].forEach((b,i)=>{
+            b.className=i===weak?'weak':'';
+            b.textContent=i===weak?'★':'🧊';
+            b.setAttribute('aria-label',i===weak?'Strike':'Ice');
+          });
+        }
+        $('fight').onclick=()=>{
+          $('fight').remove();
+          targets.hidden=false;
+          for(let i=0;i<3;i++){
+            const b=document.createElement('button');
+            targets.append(b);
+            b.onclick=()=>{
+              if(done||!modal.open)return;
+              if(performance.now()>=end)return finish(false);
+              if(i!==weak)end-=1000;
+              else{
+                hp.value--;
+                if(!hp.value)return finish(true);
+                rotate();
+              }
+              tick();
+            };
+          }
+          end=performance.now()+15000;
+          rotate();tick();timer=setInterval(tick,100);
+        };
+        modal.onclose=()=>{done=true;clearInterval(timer)};
+        modal.showModal();
+      };
       function arcade(memory){
+        $('arcade').classList.remove('abyss');
         const modal=$('arcade'), board=$('board'), info=$('instruction');
         board.replaceChildren();
         $('gameName').textContent=memory?'Snow pairs':'Ice fishing';
@@ -576,8 +661,8 @@ nav button{padding:9px 0}
         playSound();save();render();
       };
       function restart(stars){
-        const {pets,buddy,skin,unlocked,wins,sound}=state;
-        state={...fresh(),sound,stars,...(stars?{pets,buddy,skin,unlocked,wins}:{})};
+        const {pets,buddy,skin,unlocked,wins,raids,sound}=state;
+        state={...fresh(),sound,stars,...(stars?{pets,buddy,skin,unlocked,wins,raids}:{})};
         streak=last=frenzy=until=0;
         nextGold=Date.now()+30000;
         select(0);save();
